@@ -6,8 +6,8 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-
-# Load environment variables
+# Load local environment variables.
+# Render's environment variables will take precedence.
 env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(env_path)
 
@@ -16,31 +16,30 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is not configured")
 
+# Ensure SQLAlchemy uses psycopg 3.
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1
+    )
 
-# Create database engine
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True
 )
 
-
-# Create database sessions
 SessionLocal = sessionmaker(
     bind=engine,
     autocommit=False,
     autoflush=False
 )
 
-
-# Base class for database models
 class Base(DeclarativeBase):
     pass
 
-
-# Database dependency for FastAPI
 def get_db():
     db = SessionLocal()
-
     try:
         yield db
     finally:
