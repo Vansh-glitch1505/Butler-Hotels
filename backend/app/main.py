@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes import rooms, tasks, guest_requests
+from app.database import Base, engine
+from app.models import Room, CleaningTask, GuestRequest
 
 
 app = FastAPI(
@@ -10,6 +12,13 @@ app = FastAPI(
     description="Hotel housekeeping management system",
     version="1.0.0"
 )
+
+
+# Create database tables when the application starts
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
+
 
 app.add_middleware(
     CORSMiddleware,
